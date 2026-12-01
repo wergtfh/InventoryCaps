@@ -26,6 +26,24 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (root.equals("team")) return team(player, args);
+        if (root.equals("warp")) {
+            if (args.length != 1) {
+                player.sendMessage(ChatColor.YELLOW + "Usage: /warp <faction>");
+                return true;
+            }
+            Faction target = manager.byName(args[0]);
+            if (target == null || !target.official) {
+                player.sendMessage(ChatColor.RED + "Faction not found.");
+                return true;
+            }
+            org.bukkit.Location destination = manager.warpLocation(target);
+            if (destination == null) {
+                player.sendMessage(ChatColor.RED + "That faction's warp is unavailable or unsafe.");
+                return true;
+            }
+            plugin.startTeleport(player, destination);
+            return true;
+        }
         if (root.equals("faction")) return faction(player, args);
         if (root.equals("expand")) {
             player.sendMessage(ChatColor.GOLD + manager.expand(player));
@@ -100,7 +118,11 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
 
     private boolean faction(Player player, String[] args) {
         if (args.length == 0) {
-            player.sendMessage(ChatColor.YELLOW + "Commands: /faction create, /faction leaderboard, /faction color <colour>, /faction <name>");
+            player.sendMessage(ChatColor.YELLOW + "Commands: /faction create, /faction leaderboard, /faction color <colour>, /faction setwarp, /faction <name>");
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("setwarp")) {
+            player.sendMessage(ChatColor.GOLD + manager.setWarp(player));
             return true;
         }
         if (args[0].equalsIgnoreCase("create")) {
@@ -165,7 +187,7 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
         if (command.getName().equalsIgnoreCase("team") && args.length == 1) {
             options.addAll(List.of("create", "invite", "accept", "leave", "delete"));
         } else if (command.getName().equalsIgnoreCase("faction") && args.length == 1) {
-            options.addAll(List.of("create", "leaderboard", "color"));
+            options.addAll(List.of("create", "leaderboard", "color", "setwarp"));
             for (Faction faction : manager.all()) options.add(faction.name);
         } else if (command.getName().equalsIgnoreCase("faction") && args.length == 2 && args[0].equalsIgnoreCase("color")) {
             options.addAll(List.of("red","blue","green","yellow","gold","purple","aqua","white","dark_red","dark_blue","dark_green","light_purple"));
