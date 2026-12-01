@@ -13,19 +13,22 @@ import org.bukkit.scoreboard.Team.OptionStatus;
 
 public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
     private FactionManager factions;
+    private TeleportCombatController teleports;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         factions = new FactionManager(this);
         FactionCommand commands = new FactionCommand(this, factions);
-        for (String name : new String[]{"team", "faction", "expand"}) {
+        for (String name : new String[]{"team", "faction", "expand", "warp"}) {
             if (getCommand(name) != null) {
                 getCommand(name).setExecutor(commands);
                 getCommand(name).setTabCompleter(commands);
             }
         }
         getServer().getPluginManager().registerEvents(new FactionListener(this, factions), this);
+        teleports = new TeleportCombatController(this, factions);
+        getServer().getPluginManager().registerEvents(teleports, this);
         refreshAllPlayerLists();
         factions.syncTopMaces();
         getLogger().info("Reconnaissance Factions enabled. Loaded " + factions.all().size() + " teams/factions.");
@@ -34,6 +37,10 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (factions != null) factions.save();
+    }
+
+    void startTeleport(Player player, org.bukkit.Location destination) {
+        teleports.startTeleport(player, destination);
     }
 
     void refreshAllPlayerLists() {
