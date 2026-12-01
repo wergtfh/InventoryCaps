@@ -14,6 +14,9 @@ commands:
   expand:
     description: Expand your faction claim by one chunk.
     usage: /expand
+  warp:
+    description: Teleport to a faction warp.
+    usage: /warp <faction>
 permissions:
   reconnaissancefactions.admin:
     description: Administer Reconnaissance Factions.
