@@ -172,10 +172,69 @@ final class FactionManager {
         faction.worldId = world.getUID();
         faction.chunks.addAll(initial);
         faction.official = true;
+        setWarpAtChunk(faction, world, new ChunkKey(cx, cz));
         rebuildBorders(faction);
         save();
         syncTopMaces();
         return "Faction " + faction.name + " created with an 8x8 chunk claim." + (testFaction ? " Test mode: 5-member requirement bypassed, 100 points and 100 expansion chunks granted." : "");
+    }
+
+    private void setWarpAtChunk(Faction faction, World world, ChunkKey chunk) {
+        int x = (chunk.x() << 4) + 8;
+        int z = (chunk.z() << 4) + 8;
+        int y = safeGroundY(world, x, z);
+        faction.warpWorldId = world.getUID();
+        faction.warpX = x + 0.5;
+        faction.warpY = y;
+        faction.warpZ = z + 0.5;
+        faction.warpYaw = 0;
+        faction.warpPitch = 0;
+        faction.hasWarp = true;
+    }
+
+    private int safeGroundY(World world, int x, int z) {
+        for (int y = world.getHighestBlockYAt(x, z) + 1; y < world.getMaxHeight() - 1; y++) {
+            Block feet = world.getBlockAt(x, y, z);
+            Block head = world.getBlockAt(x, y + 1, z);
+            Block floor = world.getBlockAt(x, y - 1, z);
+            if (floor.getType().isSolid() && !floor.isPassable()
+                && feet.isPassable() && head.isPassable()
+                && !feet.isLiquid() && !head.isLiquid()) return y;
+        }
+        return world.getHighestBlockYAt(x, z) + 1;
+    }
+
+    String setWarp(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null || !faction.official) return "You need an official faction first.";
+        if (!isLeader(player, faction)) return "Only the faction leader can move the faction warp.";
+        Chunk chunk = player.getLocation().getChunk();
+        ChunkKey key = new ChunkKey(chunk.getX(), chunk.getZ());
+        if (!faction.worldId.equals(player.getWorld().getUID()) || !faction.chunks.contains(key))
+            return "The warp must be set while standing inside your faction's claimed territory.";
+        setWarpAtChunk(faction, player.getWorld(), key);
+        save();
+        return "Faction warp moved to the centre of this claimed chunk.";
+    }
+
+    Location warpLocation(Faction faction) {
+        if (faction == null || !faction.hasWarp || faction.warpWorldId == null) return null;
+        World world = Bukkit.getWorld(faction.warpWorldId);
+        if (world == null) return null;
+        Location location = new Location(world, faction.warpX, faction.warpY, faction.warpZ, faction.warpYaw, faction.warpPitch);
+        Block floor = world.getBlockAt(location.getBlockX(), location.getBlockY() - 1, location.getBlockZ());
+        Block feet = world.getBlockAt(location);
+        Block head = world.getBlockAt(location.getBlockX(), location.getBlockY() + 1, location.getBlockZ());
+        if (!floor.getType().isSolid() || feet.isLiquid() || head.isLiquid() || !feet.isPassable() || !head.isPassable()) return null;
+        return location;
+    }
+
+    String warp(Player player, String factionName) {
+        Faction faction = byName(factionName);
+        if (faction == null || !faction.official) return "Faction not found.";
+        Location destination = warpLocation(faction);
+        if (destination == null) return "That faction's warp is unavailable or unsafe.";
+        return "WARP_READY:" + faction.name;
     }
 
     String expand(Player player) {
@@ -496,6 +555,13 @@ final class FactionManager {
                 f.expansionChunks = s.getInt("expansionChunks");
                 f.official = s.getBoolean("official");
                 f.color = s.getString("color", "white");
+                String warpWorld = s.getString("warp.world");
+                if (warpWorld != null && !warpWorld.isBlank()) {
+                    f.warpWorldId = UUID.fromString(warpWorld);
+                    f.warpX = s.getDouble("warp.x"); f.warpY = s.getDouble("warp.y"); f.warpZ = s.getDouble("warp.z");
+                    f.warpYaw = (float) s.getDouble("warp.yaw"); f.warpPitch = (float) s.getDouble("warp.pitch");
+                    f.hasWarp = s.getBoolean("warp.enabled", true);
+                }
                 String world = s.getString("world");
                 if (world != null && !world.isBlank()) f.worldId = UUID.fromString(world);
                 for (String chunk : s.getStringList("chunks")) f.chunks.add(ChunkKey.decode(chunk));
@@ -521,6 +587,10 @@ final class FactionManager {
             yaml.set(path + ".expansionChunks", f.expansionChunks);
             yaml.set(path + ".official", f.official);
             yaml.set(path + ".color", f.color);
+            yaml.set(path + ".warp.world", f.warpWorldId == null ? null : f.warpWorldId.toString());
+            yaml.set(path + ".warp.x", f.warpX); yaml.set(path + ".warp.y", f.warpY); yaml.set(path + ".warp.z", f.warpZ);
+            yaml.set(path + ".warp.yaw", f.warpYaw); yaml.set(path + ".warp.pitch", f.warpPitch);
+            yaml.set(path + ".warp.enabled", f.hasWarp);
             yaml.set(path + ".world", f.worldId == null ? null : f.worldId.toString());
             yaml.set(path + ".chunks", f.chunks.stream().map(ChunkKey::encode).toList());
             yaml.set(path + ".borderBlocks", new ArrayList<>(f.borderBlocks));
