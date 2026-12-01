@@ -67,7 +67,16 @@ final class TeleportCombatController implements Listener {
             @Override public void run() {
                 if (!player.isOnline()) { cancelTeleport(player, null); cancel(); return; }
                 if (isInCombat(player)) { cancelTeleport(player, "Teleport cancelled because you entered combat."); cancel(); return; }
-                if (player.getLocation().distanceSquared(origin) > 0.01) { cancelTeleport(player, "Teleport cancelled because you moved."); cancel(); return; }
+                Location current = player.getLocation();
+                // Yaw and pitch are deliberately ignored: looking around is not movement.
+                double dx = current.getX() - origin.getX();
+                double dy = current.getY() - origin.getY();
+                double dz = current.getZ() - origin.getZ();
+                if ((dx * dx + dy * dy + dz * dz) > 0.0001) {
+                    cancelTeleport(player, "Teleport cancelled because you moved.");
+                    cancel();
+                    return;
+                }
                 if (seconds <= 0) {
                     Location safe = factions.warpLocationAt(destination);
                     if (safe == null) player.sendMessage(ChatColor.RED + "Teleport cancelled: the destination is unsafe.");
@@ -128,9 +137,9 @@ final class TeleportCombatController implements Listener {
     @EventHandler
     public void onMove(PlayerMoveEvent event) {
         if (teleports.containsKey(event.getPlayer().getUniqueId()) && event.getTo() != null
-            && (event.getFrom().getX() != event.getTo().getX()
-            || event.getFrom().getY() != event.getTo().getY()
-            || event.getFrom().getZ() != event.getTo().getZ())) {
+            && (Math.abs(event.getFrom().getX() - event.getTo().getX()) > 0.0001
+            || Math.abs(event.getFrom().getY() - event.getTo().getY()) > 0.0001
+            || Math.abs(event.getFrom().getZ() - event.getTo().getZ()) > 0.0001)) {
             cancelTeleport(event.getPlayer(), "Teleport cancelled because you moved.");
         }
     }
