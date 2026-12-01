@@ -186,6 +186,10 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (command.getName().equalsIgnoreCase("team") && args.length == 1) {
             options.addAll(List.of("create", "invite", "accept", "leave", "delete"));
+        } else if (command.getName().equalsIgnoreCase("warp") && args.length == 1) {
+            for (Faction faction : manager.all()) {
+                if (faction.official && faction.hasWarp) options.add(faction.name);
+            }
         } else if (command.getName().equalsIgnoreCase("faction") && args.length == 1) {
             options.addAll(List.of("create", "leaderboard", "color", "setwarp"));
             for (Faction faction : manager.all()) options.add(faction.name);
