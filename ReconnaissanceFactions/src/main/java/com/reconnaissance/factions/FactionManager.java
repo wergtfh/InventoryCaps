@@ -172,21 +172,25 @@ final class FactionManager {
         faction.worldId = world.getUID();
         faction.chunks.addAll(initial);
         faction.official = true;
-        setWarpAtChunk(faction, world, new ChunkKey(cx, cz));
+        setInitialWarpAtClaimCenter(faction, world, cx, cz);
         rebuildBorders(faction);
         save();
         syncTopMaces();
         return "Faction " + faction.name + " created with an 8x8 chunk claim." + (testFaction ? " Test mode: 5-member requirement bypassed, 100 points and 100 expansion chunks granted." : "");
     }
 
-    private void setWarpAtChunk(Faction faction, World world, ChunkKey chunk) {
-        int x = (chunk.x() << 4) + 8;
-        int z = (chunk.z() << 4) + 8;
-        int y = findTerrainSurfaceY(world, x, z) + 1;
+    private void setInitialWarpAtClaimCenter(Faction faction, World world, int centerChunkX, int centerChunkZ) {
+        // The initial claim spans centerChunk-3 through centerChunk+4 on both axes.
+        // Its geometric centre is therefore at the boundary coordinate +1 chunk from the origin.
+        double x = ((centerChunkX + 1) << 4);
+        double z = ((centerChunkZ + 1) << 4);
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        int y = findTerrainSurfaceY(world, blockX, blockZ) + 1;
         faction.warpWorldId = world.getUID();
-        faction.warpX = x + 0.5;
+        faction.warpX = x;
         faction.warpY = y;
-        faction.warpZ = z + 0.5;
+        faction.warpZ = z;
         faction.warpYaw = 0;
         faction.warpPitch = 0;
         faction.hasWarp = true;
@@ -212,9 +216,18 @@ final class FactionManager {
         ChunkKey key = new ChunkKey(chunk.getX(), chunk.getZ());
         if (!faction.worldId.equals(player.getWorld().getUID()) || !faction.chunks.contains(key))
             return "The warp must be set while standing inside your faction's claimed territory.";
-        setWarpAtChunk(faction, player.getWorld(), key);
+        Location standing = player.getLocation();
+        Location safe = warpLocationAt(standing);
+        if (safe == null) return "Your current position is not safe for a faction warp.";
+        faction.warpWorldId = standing.getWorld().getUID();
+        faction.warpX = standing.getX();
+        faction.warpY = standing.getY();
+        faction.warpZ = standing.getZ();
+        faction.warpYaw = standing.getYaw();
+        faction.warpPitch = standing.getPitch();
+        faction.hasWarp = true;
         save();
-        return "Faction warp moved to the centre of this claimed chunk.";
+        return "Faction warp set to your exact current position.";
     }
 
     Location warpLocation(Faction faction) {
