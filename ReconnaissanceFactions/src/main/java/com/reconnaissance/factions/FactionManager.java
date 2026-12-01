@@ -182,7 +182,7 @@ final class FactionManager {
     private void setWarpAtChunk(Faction faction, World world, ChunkKey chunk) {
         int x = (chunk.x() << 4) + 8;
         int z = (chunk.z() << 4) + 8;
-        int y = safeGroundY(world, x, z);
+        int y = findTerrainSurfaceY(world, x, z) + 1;
         faction.warpWorldId = world.getUID();
         faction.warpX = x + 0.5;
         faction.warpY = y;
