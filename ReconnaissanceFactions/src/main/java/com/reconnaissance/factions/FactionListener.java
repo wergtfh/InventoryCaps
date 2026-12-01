@@ -153,6 +153,16 @@ final class FactionListener implements Listener {
         ItemStack cursor = event.getCursor();
         ItemStack restricted = manager.isFactionMace(current) ? current : manager.isFactionMace(cursor) ? cursor : null;
         if (restricted == null) return;
+        boolean externalStorage = event.getClickedInventory() != null
+            && event.getClickedInventory() != player.getInventory();
+        boolean shiftTransfer = event.isShiftClick() && manager.isFactionMace(current);
+        boolean hotbarTransfer = event.getHotbarButton() >= 0
+            && manager.isFactionMace(player.getInventory().getItem(event.getHotbarButton()));
+        if (externalStorage || shiftTransfer || hotbarTransfer) {
+            event.setCancelled(true);
+            player.sendMessage(ChatColor.RED + "Faction maces cannot be stored or transferred into containers.");
+            return;
+        }
         UUID factionId = manager.maceFactionId(restricted);
         Faction faction = null;
         for (Faction candidate : manager.all()) if (candidate.id.equals(factionId)) faction = candidate;
@@ -170,6 +180,11 @@ final class FactionListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         ItemStack oldCursor = event.getOldCursor();
         if (!manager.isFactionMace(oldCursor)) return;
+        if (event.getRawSlots().stream().anyMatch(slot -> slot < event.getView().getTopInventory().getSize())) {
+            event.setCancelled(true);
+            player.sendMessage(ChatColor.RED + "Faction maces cannot be stored in containers.");
+            return;
+        }
         UUID factionId = manager.maceFactionId(oldCursor);
         Faction faction = null;
         for (Faction candidate : manager.all()) if (candidate.id.equals(factionId)) faction = candidate;
@@ -178,6 +193,33 @@ final class FactionListener implements Listener {
             player.setItemOnCursor(null);
             if (faction != null && manager.isTopThreeFaction(factionId)) manager.returnMaceToOwner(faction, oldCursor);
             player.sendMessage(ChatColor.RED + "Only current top-three faction members can hold that mace.");
+        }
+    }
+
+    @EventHandler
+    public void onMaceHopperMove(org.bukkit.event.inventory.InventoryMoveItemEvent event) {
+        if (manager.isFactionMace(event.getItem())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onMaceHopperPickup(org.bukkit.event.inventory.InventoryPickupItemEvent event) {
+        if (manager.isFactionMace(event.getItem().getItemStack())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onMaceItemFrame(PlayerInteractEntityEvent event) {
+        if (event.getRightClicked() instanceof org.bukkit.entity.ItemFrame
+            && manager.isFactionMace(event.getPlayer().getInventory().getItem(event.getHand()))) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(ChatColor.RED + "Faction maces cannot be placed in item frames.");
+        }
+    }
+
+    @EventHandler
+    public void onMaceArmorStand(org.bukkit.event.player.PlayerArmorStandManipulateEvent event) {
+        if (manager.isFactionMace(event.getPlayerItem())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(ChatColor.RED + "Faction maces cannot be equipped on armour stands.");
         }
     }
 
@@ -220,7 +262,8 @@ final class FactionListener implements Listener {
         Faction claim = manager.claimAt(event.getBlock().getLocation());
         if (claim == null) return;
         Material type = event.getBlockPlaced().getType();
-        if (!manager.isMember(claim, event.getPlayer().getUniqueId()) && type != Material.COBWEB) {
+        boolean rail = type.name().equals("RAIL") || type.name().endsWith("_RAIL");
+        if (!manager.isMember(claim, event.getPlayer().getUniqueId()) && type != Material.COBWEB && !rail) {
             event.setCancelled(true);
             event.getPlayer().sendMessage(ChatColor.RED + "Enemies may only place cobwebs and water here.");
         }
