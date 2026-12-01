@@ -15,6 +15,10 @@ final class Faction {
     boolean official;
     String color = "white";
     UUID worldId;
+    UUID warpWorldId;
+    double warpX, warpY, warpZ;
+    float warpYaw, warpPitch;
+    boolean hasWarp;
 
     Faction(UUID id, String name, UUID owner) {
         this.id = id;
