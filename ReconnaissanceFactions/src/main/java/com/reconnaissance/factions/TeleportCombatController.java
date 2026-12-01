@@ -25,6 +25,7 @@ final class TeleportCombatController implements Listener {
     private final Map<UUID, BukkitRunnable> teleports = new HashMap<>();
     private final Map<UUID, Location> teleportOrigins = new HashMap<>();
     private final Map<UUID, Long> lastTenSecondWarning = new HashMap<>();
+    private final java.util.Set<UUID> combatLoggedOut = new java.util.HashSet<>();
 
     TeleportCombatController(ReconnaissanceFactionsPlugin plugin, FactionManager factions) {
         this.plugin = plugin;
@@ -62,7 +63,7 @@ final class TeleportCombatController implements Listener {
         teleportOrigins.put(player.getUniqueId(), origin);
         player.sendMessage(ChatColor.YELLOW + "Teleporting in 10 seconds. Don't move or take damage.");
         BukkitRunnable task = new BukkitRunnable() {
-            int seconds = 10;
+            int seconds = 9;
             @Override public void run() {
                 if (!player.isOnline()) { cancelTeleport(player, null); cancel(); return; }
                 if (isInCombat(player)) { cancelTeleport(player, "Teleport cancelled because you entered combat."); cancel(); return; }
@@ -89,6 +90,13 @@ final class TeleportCombatController implements Listener {
         if (task != null) task.cancel();
         teleportOrigins.remove(player.getUniqueId());
         if (message != null) player.sendMessage(ChatColor.RED + message);
+    }
+
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+        if (combatLoggedOut.remove(event.getPlayer().getUniqueId())) {
+            event.getPlayer().sendMessage(ChatColor.RED + "You logged out during combat and were killed!");
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -133,6 +141,7 @@ final class TeleportCombatController implements Listener {
         cancelTeleport(player, null);
         if (isInCombat(player)) {
             combatUntil.remove(player.getUniqueId());
+            combatLoggedOut.add(player.getUniqueId());
             player.setHealth(0.0);
             Bukkit.broadcastMessage(ChatColor.RED + player.getName() + " logged out during combat and was killed!");
         }
