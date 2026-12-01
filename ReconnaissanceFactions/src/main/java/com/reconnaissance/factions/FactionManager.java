@@ -229,6 +229,16 @@ final class FactionManager {
         return location;
     }
 
+    Location warpLocationAt(Location location) {
+        if (location == null || location.getWorld() == null) return null;
+        World world = location.getWorld();
+        Block floor = world.getBlockAt(location.getBlockX(), location.getBlockY() - 1, location.getBlockZ());
+        Block feet = world.getBlockAt(location);
+        Block head = world.getBlockAt(location.getBlockX(), location.getBlockY() + 1, location.getBlockZ());
+        if (!floor.getType().isSolid() || feet.isLiquid() || head.isLiquid() || !feet.isPassable() || !head.isPassable()) return null;
+        return location.clone();
+    }
+
     String warp(Player player, String factionName) {
         Faction faction = byName(factionName);
         if (faction == null || !faction.official) return "Faction not found.";
