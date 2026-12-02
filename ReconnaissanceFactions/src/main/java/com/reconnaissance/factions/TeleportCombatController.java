@@ -1,6 +1,7 @@
 package com.reconnaissance.factions;
 
 import org.bukkit.Bukkit;
+import net.kyori.adventure.text.Component;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -39,10 +40,17 @@ final class TeleportCombatController implements Listener {
                     if (left <= 0) {
                         combatUntil.remove(id);
                         lastTenSecondWarning.remove(id);
-                        if (player != null) player.sendMessage(ChatColor.GREEN + "You are no longer in combat.");
-                    } else if (player != null && left <= 10_000 && lastTenSecondWarning.getOrDefault(id, 0L) != combatUntil.get(id)) {
-                        lastTenSecondWarning.put(id, combatUntil.get(id));
-                        player.sendMessage(ChatColor.YELLOW + "Combat ends in 10 seconds!");
+                        if (player != null) {
+                            player.sendActionBar(Component.text("You are no longer in combat."));
+                            player.sendMessage(ChatColor.GREEN + "You are no longer in combat.");
+                        }
+                    } else if (player != null) {
+                        long secondsLeft = (left + 999L) / 1000L;
+                        player.sendActionBar(Component.text("IN COMBAT  •  " + secondsLeft + "s"));
+                        if (secondsLeft == 10 && lastTenSecondWarning.getOrDefault(id, 0L) != combatUntil.get(id)) {
+                            lastTenSecondWarning.put(id, combatUntil.get(id));
+                            player.sendMessage(ChatColor.YELLOW + "Combat ends in 10 seconds!");
+                        }
                     }
                 }
             }
@@ -77,16 +85,18 @@ final class TeleportCombatController implements Listener {
                     cancel();
                     return;
                 }
+                player.sendActionBar(Component.text("Teleporting in " + Math.max(0, seconds) + "s"));
                 if (seconds <= 0) {
                     Location safe = factions.warpLocationAt(destination);
                     if (safe == null) player.sendMessage(ChatColor.RED + "Teleport cancelled: the destination is unsafe.");
                     else player.teleport(safe);
+                    player.sendActionBar(Component.empty());
                     teleports.remove(player.getUniqueId());
                     teleportOrigins.remove(player.getUniqueId());
                     cancel();
                     return;
                 }
-                if (seconds == 10 || seconds <= 5) player.sendMessage(ChatColor.YELLOW + "Teleporting in " + seconds + "...");
+                if (seconds <= 5) player.sendMessage(ChatColor.YELLOW + "Teleporting in " + seconds + "...");
                 seconds--;
             }
         };
@@ -98,7 +108,10 @@ final class TeleportCombatController implements Listener {
         BukkitRunnable task = teleports.remove(player.getUniqueId());
         if (task != null) task.cancel();
         teleportOrigins.remove(player.getUniqueId());
-        if (message != null) player.sendMessage(ChatColor.RED + message);
+        if (message != null && task != null) {
+            player.sendMessage(ChatColor.RED + message);
+            player.sendActionBar(Component.empty());
+        }
     }
 
     @EventHandler
@@ -110,7 +123,9 @@ final class TeleportCombatController implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player) cancelTeleport(player, "Teleport cancelled because you took damage.");
+        if (event.getEntity() instanceof Player player && teleports.containsKey(player.getUniqueId())) {
+            cancelTeleport(player, "Teleport cancelled because you took damage.");
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -130,7 +145,9 @@ final class TeleportCombatController implements Listener {
     private void tag(Player player) {
         boolean already = isInCombat(player);
         combatUntil.put(player.getUniqueId(), System.currentTimeMillis() + 60_000L);
-        cancelTeleport(player, "Teleport cancelled because you entered combat.");
+        if (teleports.containsKey(player.getUniqueId())) {
+            cancelTeleport(player, "Teleport cancelled because you entered combat.");
+        }
         player.sendMessage(already ? ChatColor.YELLOW + "Combat timer reset!" : ChatColor.RED + "You are now in combat for 60 seconds!");
     }
 
