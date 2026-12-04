@@ -197,6 +197,25 @@ final class FactionListener implements Listener {
     }
 
     @EventHandler
+    public void onPrepareMaceCraft(org.bukkit.event.inventory.PrepareItemCraftEvent event) {
+        ItemStack result = event.getInventory().getResult();
+        if (result != null && result.getType() == Material.MACE) {
+            event.getInventory().setResult(new ItemStack(Material.AIR));
+        }
+    }
+
+    @EventHandler
+    public void onMaceCraft(org.bukkit.event.inventory.CraftItemEvent event) {
+        ItemStack result = event.getCurrentItem();
+        if (result != null && result.getType() == Material.MACE) {
+            event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player) {
+                player.sendMessage(ChatColor.RED + "Maces cannot be crafted on this server.");
+            }
+        }
+    }
+
+    @EventHandler
     public void onMaceHopperMove(org.bukkit.event.inventory.InventoryMoveItemEvent event) {
         if (manager.isFactionMace(event.getItem())) event.setCancelled(true);
     }
