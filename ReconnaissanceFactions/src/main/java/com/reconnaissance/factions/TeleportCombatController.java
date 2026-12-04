@@ -11,6 +11,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -148,7 +149,9 @@ final class TeleportCombatController implements Listener {
         if (teleports.containsKey(player.getUniqueId())) {
             cancelTeleport(player, "Teleport cancelled because you entered combat.");
         }
-        player.sendMessage(already ? ChatColor.YELLOW + "Combat timer reset!" : ChatColor.RED + "You are now in combat for 60 seconds!");
+        if (!already) {
+            player.sendMessage(ChatColor.RED + "You are now in combat for 60 seconds!");
+        }
     }
 
     @EventHandler
@@ -159,6 +162,14 @@ final class TeleportCombatController implements Listener {
             || Math.abs(event.getFrom().getZ() - event.getTo().getZ()) > 0.0001)) {
             cancelTeleport(event.getPlayer(), "Teleport cancelled because you moved.");
         }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        UUID id = event.getEntity().getUniqueId();
+        combatUntil.remove(id);
+        lastTenSecondWarning.remove(id);
+        event.getEntity().sendActionBar(Component.empty());
     }
 
     @EventHandler
