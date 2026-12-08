@@ -335,7 +335,12 @@ final class FactionListener implements Listener {
 
     @EventHandler
     public void onSpread(BlockSpreadEvent event) {
-        if (manager.claimAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+        // Allow natural block spreading inside faction claims (grass, mycelium,
+        // bamboo-related spread, etc.). Fire remains disabled in claims.
+        if (event.getNewState().getType() == Material.FIRE
+            && manager.claimAt(event.getBlock().getLocation()) != null) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
