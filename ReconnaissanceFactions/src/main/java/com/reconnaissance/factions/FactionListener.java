@@ -325,7 +325,12 @@ final class FactionListener implements Listener {
 
     @EventHandler
     public void onIgnite(BlockIgniteEvent event) {
-        if (manager.claimAt(event.getBlock().getLocation()) != null) event.setCancelled(true);
+        if (manager.claimAt(event.getBlock().getLocation()) == null) return;
+        // Flint and steel may create a fire block inside claims. Fire is still
+        // prevented from spreading (onSpread) or consuming blocks (onBurn).
+        if (event.getCause() != BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
