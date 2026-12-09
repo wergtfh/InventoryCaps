@@ -17,6 +17,9 @@ commands:
   warp:
     description: Teleport to a faction warp.
     usage: /warp <faction>
+  mace:
+    description: Switch your faction mace enchantment mode.
+    usage: /mace switch
 permissions:
   reconnaissancefactions.admin:
     description: Administer Reconnaissance Factions.
