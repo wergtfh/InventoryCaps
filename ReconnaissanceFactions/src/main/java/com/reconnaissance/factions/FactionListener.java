@@ -14,6 +14,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ItemDespawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
@@ -90,6 +91,18 @@ final class FactionListener implements Listener {
         }
     }
 
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+    public void onFactionMaceHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        ItemStack weapon = attacker.getInventory().getItemInMainHand();
+        if (!manager.isFactionMace(weapon)) return;
+        if (attacker.hasCooldown(Material.MACE)) {
+            event.setCancelled(true);
+            return;
+        }
+        attacker.setCooldown(Material.MACE, 45 * 20);
+    }
 
     @EventHandler
     public void onFactionMaceDeathDrop(PlayerDeathEvent event) {
