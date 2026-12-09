@@ -381,7 +381,8 @@ final class FactionManager {
             Component.text("Awarded to a top-three faction", NamedTextColor.GRAY)));
         meta.addEnchant(Enchantment.UNBREAKING, 3, true);
         meta.addEnchant(Enchantment.MENDING, 1, true);
-        meta.addEnchant(Enchantment.DENSITY, 3, true);
+        if (faction.breachMace) meta.addEnchant(Enchantment.BREACH, 2, true);
+        else meta.addEnchant(Enchantment.DENSITY, 3, true);
         meta.getPersistentDataContainer().set(maceFactionKey, PersistentDataType.STRING, faction.id.toString());
         mace.setItemMeta(meta);
         return mace;
@@ -407,6 +408,22 @@ final class FactionManager {
         leftovers.values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
         player.sendMessage(Component.text("Your faction mace was returned while you were offline.", NamedTextColor.GOLD));
         save();
+    }
+
+    String switchMace(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null || !faction.official) return "You must belong to an official faction to switch its mace.";
+        if (!isLeader(player, faction)) return "Only the faction leader can switch the faction mace.";
+        faction.breachMace = !faction.breachMace;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!faction.members.contains(online.getUniqueId())) continue;
+            for (int slot = 0; slot < online.getInventory().getSize(); slot++) {
+                ItemStack item = online.getInventory().getItem(slot);
+                if (faction.id.equals(maceFactionId(item))) online.getInventory().setItem(slot, createFactionMace(faction));
+            }
+        }
+        save();
+        return "Faction mace switched to " + (faction.breachMace ? "Breach II" : "Density III") + ".";
     }
 
     void syncTopMaces() {
@@ -577,6 +594,7 @@ final class FactionManager {
                 f.expansionChunks = s.getInt("expansionChunks");
                 f.official = s.getBoolean("official");
                 f.color = s.getString("color", "white");
+                f.breachMace = s.getBoolean("breachMace", false);
                 String warpWorld = s.getString("warp.world");
                 if (warpWorld != null && !warpWorld.isBlank()) {
                     f.warpWorldId = UUID.fromString(warpWorld);
@@ -609,6 +627,7 @@ final class FactionManager {
             yaml.set(path + ".expansionChunks", f.expansionChunks);
             yaml.set(path + ".official", f.official);
             yaml.set(path + ".color", f.color);
+            yaml.set(path + ".breachMace", f.breachMace);
             yaml.set(path + ".warp.world", f.warpWorldId == null ? null : f.warpWorldId.toString());
             yaml.set(path + ".warp.x", f.warpX); yaml.set(path + ".warp.y", f.warpY); yaml.set(path + ".warp.z", f.warpZ);
             yaml.set(path + ".warp.yaw", f.warpYaw); yaml.set(path + ".warp.pitch", f.warpPitch);
