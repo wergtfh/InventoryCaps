@@ -381,8 +381,7 @@ final class FactionManager {
             Component.text("Awarded to a top-three faction", NamedTextColor.GRAY)));
         meta.addEnchant(Enchantment.UNBREAKING, 3, true);
         meta.addEnchant(Enchantment.MENDING, 1, true);
-        meta.addEnchant(Enchantment.DENSITY, 5, true);
-        meta.addEnchant(Enchantment.WIND_BURST, 1, true);
+        meta.addEnchant(Enchantment.DENSITY, 3, true);
         meta.getPersistentDataContainer().set(maceFactionKey, PersistentDataType.STRING, faction.id.toString());
         mace.setItemMeta(meta);
         return mace;
