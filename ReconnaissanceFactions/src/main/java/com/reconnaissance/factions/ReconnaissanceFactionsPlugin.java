@@ -22,7 +22,7 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         saveDefaultConfig();
         factions = new FactionManager(this);
         FactionCommand commands = new FactionCommand(this, factions);
-        for (String name : new String[]{"team", "faction", "expand", "warp"}) {
+        for (String name : new String[]{"team", "faction", "expand", "warp", "mace"}) {
             if (getCommand(name) != null) {
                 getCommand(name).setExecutor(commands);
                 getCommand(name).setTabCompleter(commands);
