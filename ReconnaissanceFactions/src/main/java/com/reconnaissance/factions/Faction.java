@@ -7,6 +7,8 @@ final class Faction {
     final String name;
     UUID owner;
     final Set<UUID> members = new LinkedHashSet<>();
+    final Set<UUID> allies = new LinkedHashSet<>();
+    final Set<UUID> allianceRequests = new LinkedHashSet<>();
     final Set<ChunkKey> chunks = new LinkedHashSet<>();
     final Set<String> borderBlocks = new LinkedHashSet<>();
     final Map<UUID, UUID> lastVictims = new HashMap<>();
