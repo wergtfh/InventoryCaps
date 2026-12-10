@@ -20,6 +20,9 @@ commands:
   mace:
     description: Switch your faction mace enchantment mode.
     usage: /mace switch
+  ally:
+    description: Request, accept or end a faction alliance.
+    usage: /ally <faction>
 permissions:
   reconnaissancefactions.admin:
     description: Administer Reconnaissance Factions.
