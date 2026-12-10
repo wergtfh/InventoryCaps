@@ -46,7 +46,44 @@ final class FactionManager {
         return null;
     }
     boolean isLeader(Player player, Faction faction) { return faction != null && faction.owner.equals(player.getUniqueId()); }
-    boolean isMember(Faction faction, UUID player) { return faction != null && faction.members.contains(player); }
+    boolean isMember(Faction faction, UUID player) {
+        if (faction == null) return false;
+        if (faction.members.contains(player)) return true;
+        Faction player'sFaction = byPlayer(player);
+        return player'sFaction != null && faction.allies.contains(player'sFaction.id)
+            && player'sFaction.allies.contains(faction.id);
+    }
+
+    String ally(Player player, String targetName) {
+        Faction own = byPlayer(player.getUniqueId());
+        if (own == null || !own.official) return "You must belong to an official faction to form alliances.";
+        if (!isLeader(player, own)) return "Only your faction leader can manage alliances.";
+        Faction target = byName(targetName);
+        if (target == null || !target.official) return "Faction not found.";
+        if (target.id.equals(own.id)) return "You cannot ally with your own faction.";
+        if (own.allies.contains(target.id)) {
+            own.allies.remove(target.id);
+            target.allies.remove(own.id);
+            own.allianceRequests.remove(target.id);
+            target.allianceRequests.remove(own.id);
+            save();
+            return "Alliance with " + target.name + " has been ended.";
+        }
+        if (own.allianceRequests.remove(target.id)) {
+            own.allies.add(target.id);
+            target.allies.add(own.id);
+            target.allianceRequests.remove(own.id);
+            save();
+            Player targetLeader = Bukkit.getPlayer(target.owner);
+            if (targetLeader != null) targetLeader.sendMessage(ChatColor.GREEN + "Your faction's alliance with " + own.name + " was accepted.");
+            return "Alliance formed with " + target.name + "! Both factions now share territory permissions.";
+        }
+        target.allianceRequests.add(own.id);
+        save();
+        Player targetLeader = Bukkit.getPlayer(target.owner);
+        if (targetLeader != null) targetLeader.sendMessage(ChatColor.GOLD + own.name + " has requested an alliance. Accept with /ally " + own.name + ".");
+        return "Alliance request sent to " + target.name + "'s leader. They can accept with /ally " + own.name + ".";
+    }
 
     String createTeam(Player player, String name) {
         if (byPlayer(player.getUniqueId()) != null) return "You are already in a team.";
@@ -136,6 +173,10 @@ final class FactionManager {
         restoreBorders(faction);
         disbandVotes.remove(faction.id);
         factions.remove(faction.id);
+        for (Faction other : factions.values()) {
+            other.allies.remove(faction.id);
+            other.allianceRequests.remove(faction.id);
+        }
         pendingInvites.values().removeIf(id -> id.equals(faction.id));
         for (Player online : Bukkit.getOnlinePlayers()) {
             for (int slot = 0; slot < online.getInventory().getSize(); slot++) {
@@ -605,6 +646,8 @@ final class FactionManager {
                 UUID owner = UUID.fromString(s.getString("owner"));
                 Faction f = new Faction(id, s.getString("name", "Faction"), owner);
                 f.members.clear();
+                for (String ally : s.getStringList("allies")) f.allies.add(UUID.fromString(ally));
+                for (String request : s.getStringList("allianceRequests")) f.allianceRequests.add(UUID.fromString(request));
                 for (String member : s.getStringList("members")) f.members.add(UUID.fromString(member));
                 f.points = s.getInt("points");
                 f.expansionChunks = s.getInt("expansionChunks");
@@ -641,6 +684,8 @@ final class FactionManager {
             yaml.set(path + ".name", f.name);
             yaml.set(path + ".owner", f.owner.toString());
             yaml.set(path + ".members", f.members.stream().map(UUID::toString).toList());
+            yaml.set(path + ".allies", f.allies.stream().map(UUID::toString).toList());
+            yaml.set(path + ".allianceRequests", f.allianceRequests.stream().map(UUID::toString).toList());
             yaml.set(path + ".points", f.points);
             yaml.set(path + ".expansionChunks", f.expansionChunks);
             yaml.set(path + ".official", f.official);
