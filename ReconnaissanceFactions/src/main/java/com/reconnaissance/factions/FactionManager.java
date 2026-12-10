@@ -547,9 +547,13 @@ final class FactionManager {
             double z = faction.chunks.stream().mapToInt(c -> c.z() * 16 + 8).average().orElse(0);
             center = "X " + Math.round(x) + ", Z " + Math.round(z);
         }
+        String alliances = faction.allies.stream().map(factions::get).filter(Objects::nonNull)
+            .map(f -> f.name).sorted(String.CASE_INSENSITIVE_ORDER).collect(Collectors.joining("§7, "));
+        if (alliances.isEmpty()) alliances = "None";
         return "§6§l" + faction.name + "\n§eLeader: §f" + Optional.ofNullable(Bukkit.getOfflinePlayer(faction.owner).getName()).orElse("Unknown") +
             "\n§eMembers: §f" + members + "\n§ePoints: §f" + faction.points + "\n§eRank: §f" + (rank == 0 ? "Unranked" : "#" + rank) +
-            "\n§eExpansion chunks: §f" + faction.expansionChunks + "\n§eClaim centre: §f" + center;
+            "\n§eExpansion chunks: §f" + faction.expansionChunks + "\n§eClaim centre: §f" + center +
+            "\n§eAlliances: §f" + alliances;
     }
 
     void setColor(Faction faction, String color) { faction.color = color.toLowerCase(Locale.ROOT); save(); }
