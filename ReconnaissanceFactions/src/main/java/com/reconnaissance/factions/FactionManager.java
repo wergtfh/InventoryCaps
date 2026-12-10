@@ -49,9 +49,9 @@ final class FactionManager {
     boolean isMember(Faction faction, UUID player) {
         if (faction == null) return false;
         if (faction.members.contains(player)) return true;
-        Faction player'sFaction = byPlayer(player);
-        return player'sFaction != null && faction.allies.contains(player'sFaction.id)
-            && player'sFaction.allies.contains(faction.id);
+        Faction playersFaction = byPlayer(player);
+        return playersFaction != null && faction.allies.contains(playersFaction.id)
+            && playersFaction.allies.contains(faction.id);
     }
 
     String ally(Player player, String targetName) {
