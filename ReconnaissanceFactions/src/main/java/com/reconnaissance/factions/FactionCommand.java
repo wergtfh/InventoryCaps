@@ -26,9 +26,13 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (root.equals("team")) return team(player, args);
-        if (root.equals("ally")) {
+        if (root.equals("ally") || root.equals("allay")) {
+            if (args.length == 2 && args[1].equalsIgnoreCase("disband")) {
+                player.sendMessage(ChatColor.GOLD + manager.disbandAlliance(player, args[0]));
+                return true;
+            }
             if (args.length != 1) {
-                player.sendMessage(ChatColor.YELLOW + "Usage: /ally <faction>");
+                player.sendMessage(ChatColor.YELLOW + "Usage: /ally <faction> [disband]");
                 return true;
             }
             player.sendMessage(ChatColor.GOLD + manager.ally(player, args[0]));
