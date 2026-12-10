@@ -26,6 +26,14 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (root.equals("team")) return team(player, args);
+        if (root.equals("ally")) {
+            if (args.length != 1) {
+                player.sendMessage(ChatColor.YELLOW + "Usage: /ally <faction>");
+                return true;
+            }
+            player.sendMessage(ChatColor.GOLD + manager.ally(player, args[0]));
+            return true;
+        }
         if (root.equals("mace")) {
             if (args.length != 1 || !args[0].equalsIgnoreCase("switch")) {
                 player.sendMessage(ChatColor.YELLOW + "Usage: /mace switch");
@@ -194,9 +202,9 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
         List<String> options = new ArrayList<>();
         if (command.getName().equalsIgnoreCase("team") && args.length == 1) {
             options.addAll(List.of("create", "invite", "accept", "leave", "delete"));
-        } else if (command.getName().equalsIgnoreCase("warp") && args.length == 1) {
+        } else if ((command.getName().equalsIgnoreCase("warp") || command.getName().equalsIgnoreCase("ally")) && args.length == 1) {
             for (Faction faction : manager.all()) {
-                if (faction.official && faction.hasWarp) options.add(faction.name);
+                if (faction.official && (!command.getName().equalsIgnoreCase("warp") || faction.hasWarp)) options.add(faction.name);
             }
         } else if (command.getName().equalsIgnoreCase("faction") && args.length == 1) {
             options.addAll(List.of("create", "leaderboard", "color", "setwarp"));
