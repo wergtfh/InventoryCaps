@@ -72,6 +72,29 @@ final class FactionManager {
         return "Alliance with " + target.name + " has been disbanded.";
     }
 
+    String acceptAlliance(Player player) {
+        Faction own = byPlayer(player.getUniqueId());
+        if (own == null || !own.official) return "You must belong to an official faction to accept an alliance.";
+        if (!isLeader(player, own)) return "Only your faction leader can accept alliance requests.";
+        List<Faction> requests = own.allianceRequests.stream().map(factions::get)
+            .filter(Objects::nonNull).filter(f -> f.official).toList();
+        if (requests.isEmpty()) return "Your faction has no pending alliance requests.";
+        if (requests.size() > 1) {
+            String names = requests.stream().map(f -> f.name).sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(Collectors.joining(", "));
+            return "You have multiple alliance requests: " + names + ". Use /ally <faction> to accept a specific one.";
+        }
+        Faction target = requests.get(0);
+        own.allianceRequests.remove(target.id);
+        own.allies.add(target.id);
+        target.allies.add(own.id);
+        target.allianceRequests.remove(own.id);
+        save();
+        Player targetLeader = Bukkit.getPlayer(target.owner);
+        if (targetLeader != null) targetLeader.sendMessage(ChatColor.GREEN + own.name + " accepted your alliance request.");
+        return "Alliance accepted! Your faction is now allied with " + target.name + ".";
+    }
+
     String ally(Player player, String targetName) {
         Faction own = byPlayer(player.getUniqueId());
         if (own == null || !own.official) return "You must belong to an official faction to form alliances.";
