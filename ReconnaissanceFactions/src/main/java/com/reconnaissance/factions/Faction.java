@@ -20,6 +20,7 @@ final class Faction {
     float warpYaw, warpPitch;
     boolean hasWarp;
     boolean breachMace;
+    UUID maceHolder;
 
     Faction(UUID id, String name, UUID owner) {
         this.id = id;
