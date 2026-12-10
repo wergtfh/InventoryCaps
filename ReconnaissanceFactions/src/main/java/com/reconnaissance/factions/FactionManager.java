@@ -388,8 +388,20 @@ final class FactionManager {
         return mace;
     }
 
+    void recordMaceHolder(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null) return;
+        boolean carriesMace = Arrays.stream(player.getInventory().getContents())
+            .anyMatch(item -> faction.id.equals(maceFactionId(item)));
+        if (carriesMace && !player.getUniqueId().equals(faction.maceHolder)) {
+            faction.maceHolder = player.getUniqueId();
+            save();
+        }
+    }
+
     void returnMaceToOwner(Faction faction, ItemStack item) {
         if (faction == null || item == null || item.getType().isAir()) return;
+        faction.maceHolder = null;
         Player owner = Bukkit.getPlayer(faction.owner);
         if (owner == null) {
             pendingMaceReturns.put(faction.owner, item.clone());
@@ -442,6 +454,9 @@ final class FactionManager {
             }
         }
         for (Faction faction : top) {
+            // A recorded holder owns the one existing mace even while offline.
+            // Never mint a replacement just because that teammate is disconnected.
+            if (faction.maceHolder != null) continue;
             Player owner = Bukkit.getPlayer(faction.owner);
             if (owner == null) continue;
             boolean alreadyHas = false;
@@ -595,6 +610,8 @@ final class FactionManager {
                 f.official = s.getBoolean("official");
                 f.color = s.getString("color", "white");
                 f.breachMace = s.getBoolean("breachMace", false);
+                String maceHolder = s.getString("maceHolder");
+                if (maceHolder != null && !maceHolder.isBlank()) f.maceHolder = UUID.fromString(maceHolder);
                 String warpWorld = s.getString("warp.world");
                 if (warpWorld != null && !warpWorld.isBlank()) {
                     f.warpWorldId = UUID.fromString(warpWorld);
@@ -628,6 +645,7 @@ final class FactionManager {
             yaml.set(path + ".official", f.official);
             yaml.set(path + ".color", f.color);
             yaml.set(path + ".breachMace", f.breachMace);
+            if (f.maceHolder != null) yaml.set(path + ".maceHolder", f.maceHolder.toString());
             yaml.set(path + ".warp.world", f.warpWorldId == null ? null : f.warpWorldId.toString());
             yaml.set(path + ".warp.x", f.warpX); yaml.set(path + ".warp.y", f.warpY); yaml.set(path + ".warp.z", f.warpZ);
             yaml.set(path + ".warp.yaw", f.warpYaw); yaml.set(path + ".warp.pitch", f.warpPitch);
