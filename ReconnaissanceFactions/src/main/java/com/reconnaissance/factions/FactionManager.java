@@ -334,12 +334,13 @@ final class FactionManager {
             save();
             return;
         }
-        boolean wearingDiamond = Arrays.stream(killer.getInventory().getArmorContents())
+        // Award points when the defeated player was wearing netherite armour.
+        boolean victimWearingNetherite = Arrays.stream(victim.getInventory().getArmorContents())
             .filter(Objects::nonNull).anyMatch(item -> switch (item.getType()) {
-                case DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS -> true;
+                case NETHERITE_HELMET, NETHERITE_CHESTPLATE, NETHERITE_LEGGINGS, NETHERITE_BOOTS -> true;
                 default -> false;
             });
-        if (!wearingDiamond) {
+        if (!victimWearingNetherite) {
             save();
             return;
         }
