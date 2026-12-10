@@ -54,6 +54,24 @@ final class FactionManager {
             && playersFaction.allies.contains(faction.id);
     }
 
+    String disbandAlliance(Player player, String targetName) {
+        Faction own = byPlayer(player.getUniqueId());
+        if (own == null || !own.official) return "You must belong to an official faction.";
+        if (!isLeader(player, own)) return "Only your faction leader can manage alliances.";
+        Faction target = byName(targetName);
+        if (target == null || !target.official) return "Faction not found.";
+        if (target.id.equals(own.id)) return "You cannot disband an alliance with your own faction.";
+        boolean removed = own.allies.remove(target.id);
+        removed |= target.allies.remove(own.id);
+        own.allianceRequests.remove(target.id);
+        target.allianceRequests.remove(own.id);
+        if (!removed) return "Your faction is not allied with " + target.name + ".";
+        save();
+        Player targetLeader = Bukkit.getPlayer(target.owner);
+        if (targetLeader != null) targetLeader.sendMessage(ChatColor.RED + "Your alliance with " + own.name + " has been disbanded.");
+        return "Alliance with " + target.name + " has been disbanded.";
+    }
+
     String ally(Player player, String targetName) {
         Faction own = byPlayer(player.getUniqueId());
         if (own == null || !own.official) return "You must belong to an official faction to form alliances.";
