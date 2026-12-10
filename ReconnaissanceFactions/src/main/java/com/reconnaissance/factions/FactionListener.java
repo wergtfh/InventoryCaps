@@ -60,6 +60,12 @@ final class FactionListener implements Listener {
     }
 
     @EventHandler
+    public void onMaceHolderQuit(PlayerQuitEvent event) {
+        // Persist the actual holder before any later leaderboard sync can issue a mace.
+        manager.recordMaceHolder(event.getPlayer());
+    }
+
+    @EventHandler
     public void onMove(PlayerMoveEvent event) {
         if (event.getTo() == null) return;
         if (event.getFrom().getBlockX() == event.getTo().getBlockX()
