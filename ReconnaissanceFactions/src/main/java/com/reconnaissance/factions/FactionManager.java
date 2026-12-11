@@ -427,8 +427,8 @@ final class FactionManager {
             return;
         }
 
-        // Base reward is one point. Killing a member of a top-three faction
-        // awards a bonus based on that victim faction's current leaderboard rank.
+        // Rank-based kill rewards: #1 = 5, #2 = 3, #3 = 2,
+        // and #4 or lower = 1 point.
         int pointsAwarded = 1;
         if (victimFaction != null && victimFaction.official) {
             List<Faction> standings = leaderboard();
@@ -436,6 +436,7 @@ final class FactionManager {
             if (victimRank == 1) pointsAwarded = 5;
             else if (victimRank == 2) pointsAwarded = 3;
             else if (victimRank == 3) pointsAwarded = 2;
+            else if (victimRank >= 4) pointsAwarded = 1;
         }
         faction.points += pointsAwarded;
         faction.expansionChunks += pointsAwarded;
