@@ -42,9 +42,6 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(ChatColor.GOLD + manager.ally(player, args[0]));
             return true;
         }
-            player.sendMessage(ChatColor.GOLD + manager.switchMace(player));
-            return true;
-        }
         if (root.equals("warp")) {
             if (args.length != 1) {
                 player.sendMessage(ChatColor.YELLOW + "Usage: /warp <faction>");
