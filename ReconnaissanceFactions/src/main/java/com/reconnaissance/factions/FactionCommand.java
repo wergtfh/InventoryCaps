@@ -42,11 +42,6 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(ChatColor.GOLD + manager.ally(player, args[0]));
             return true;
         }
-        if (root.equals("mace")) {
-            if (args.length != 1 || !args[0].equalsIgnoreCase("switch")) {
-                player.sendMessage(ChatColor.YELLOW + "Usage: /mace switch");
-                return true;
-            }
             player.sendMessage(ChatColor.GOLD + manager.switchMace(player));
             return true;
         }
