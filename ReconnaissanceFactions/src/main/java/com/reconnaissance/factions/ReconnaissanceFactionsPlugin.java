@@ -22,7 +22,7 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         saveDefaultConfig();
         factions = new FactionManager(this);
         FactionCommand commands = new FactionCommand(this, factions);
-        for (String name : new String[]{"team", "faction", "expand", "warp", "mace", "ally", "allay"}) {
+        for (String name : new String[]{"team", "faction", "expand", "warp", "ally", "allay"}) {
             if (getCommand(name) != null) {
                 getCommand(name).setExecutor(commands);
                 getCommand(name).setTabCompleter(commands);
@@ -32,7 +32,6 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         teleports = new TeleportCombatController(this, factions);
         getServer().getPluginManager().registerEvents(teleports, this);
         refreshAllPlayerLists();
-        factions.syncTopMaces();
         refreshLocatorBar();
         Bukkit.getScheduler().runTaskTimer(this, this::refreshLocatorBar, 20L, 20L);
         getLogger().info("Reconnaissance Factions enabled. Loaded " + factions.all().size() + " teams/factions.");
