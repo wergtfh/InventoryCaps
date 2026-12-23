@@ -1,6 +1,7 @@
 limits:
   ENDER_PEARL: 48
   TOTEM_OF_UNDYING: 2
+  EXPERIENCE_BOTTLE: 128
 
 enforcement-interval-ticks: 2
 notify-player: true
