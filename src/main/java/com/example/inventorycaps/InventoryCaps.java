@@ -31,8 +31,12 @@ public final class InventoryCaps extends JavaPlugin implements Listener {
         // Migrate the previous default so existing installations also move from 3 to 2.
         if (getConfig().getInt("limits.TOTEM_OF_UNDYING", 2) == 3) {
             getConfig().set("limits.TOTEM_OF_UNDYING", 2);
-            saveConfig();
         }
+        // Add the XP bottle cap to existing installations without overwriting custom values.
+        if (!getConfig().contains("limits.EXPERIENCE_BOTTLE")) {
+            getConfig().set("limits.EXPERIENCE_BOTTLE", 128);
+        }
+        saveConfig();
         if (getConfig().getConfigurationSection("limits") != null) {
             for (String key : getConfig().getConfigurationSection("limits").getKeys(false)) {
                 Material m = Material.matchMaterial(key);
