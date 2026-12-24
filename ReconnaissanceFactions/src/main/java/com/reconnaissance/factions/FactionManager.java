@@ -25,10 +25,13 @@ final class FactionManager {
     private final Map<UUID, Faction> factions = new LinkedHashMap<>();
     private final Map<UUID, UUID> pendingInvites = new HashMap<>();
     private final Map<UUID, Set<UUID>> disbandVotes = new HashMap<>();
+    private final Map<UUID, ItemStack> pendingMaceReturns = new HashMap<>();
     private final File file;
+    private final NamespacedKey maceFactionKey;
 
     FactionManager(JavaPlugin plugin) {
         this.plugin = plugin;
+        this.maceFactionKey = new NamespacedKey(plugin, "faction_mace");
         this.file = new File(plugin.getDataFolder(), "factions.yml");
         load();
     }
@@ -168,6 +171,7 @@ final class FactionManager {
         faction.members.remove(player.getUniqueId());
         faction.lastVictims.remove(player.getUniqueId());
         save();
+        syncTopMaces();
         return "You left " + faction.name + ".";
     }
 
@@ -215,7 +219,14 @@ final class FactionManager {
             other.allianceRequests.remove(faction.id);
         }
         pendingInvites.values().removeIf(id -> id.equals(faction.id));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            for (int slot = 0; slot < online.getInventory().getSize(); slot++) {
+                if (faction.id.equals(maceFactionId(online.getInventory().getItem(slot))))
+                    online.getInventory().setItem(slot, null);
+            }
+        }
         save();
+        syncTopMaces();
     }
 
     String createClaim(Player player) {
@@ -246,6 +257,7 @@ final class FactionManager {
         setInitialWarpAtClaimCenter(faction, world, cx, cz);
         rebuildBorders(faction);
         save();
+        syncTopMaces();
         return "Faction " + faction.name + " created with an 8x8 chunk claim." + (testFaction ? " Test mode: 5-member requirement bypassed, 100 points and 100 expansion chunks granted." : "");
     }
 
@@ -430,8 +442,134 @@ final class FactionManager {
         faction.points += pointsAwarded;
         faction.expansionChunks += pointsAwarded;
         save();
+        syncTopMaces();
     }
 
+
+    boolean isFactionMace(ItemStack item) {
+        if (item == null || item.getType() != Material.MACE || !item.hasItemMeta()) return false;
+        return item.getItemMeta().getPersistentDataContainer().has(maceFactionKey, PersistentDataType.STRING);
+    }
+
+    UUID maceFactionId(ItemStack item) {
+        if (!isFactionMace(item)) return null;
+        try {
+            return UUID.fromString(item.getItemMeta().getPersistentDataContainer().get(maceFactionKey, PersistentDataType.STRING));
+        } catch (Exception ignored) { return null; }
+    }
+
+    ItemStack createFactionMace(Faction faction) {
+        ItemStack mace = new ItemStack(Material.MACE);
+        ItemMeta meta = mace.getItemMeta();
+        meta.displayName(Component.text(faction.name, color(faction)));
+        meta.lore(List.of(Component.text("RECONNAISSANCE SMP", NamedTextColor.GOLD),
+            Component.text("Awarded to a top-three faction", NamedTextColor.GRAY)));
+        meta.addEnchant(Enchantment.UNBREAKING, 3, true);
+        meta.addEnchant(Enchantment.MENDING, 1, true);
+        if (faction.breachMace) meta.addEnchant(Enchantment.BREACH, 2, true);
+        else meta.addEnchant(Enchantment.DENSITY, 3, true);
+        meta.getPersistentDataContainer().set(maceFactionKey, PersistentDataType.STRING, faction.id.toString());
+        mace.setItemMeta(meta);
+        return mace;
+    }
+
+    void recordMaceHolder(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null) return;
+        boolean carriesMace = Arrays.stream(player.getInventory().getContents())
+            .anyMatch(item -> faction.id.equals(maceFactionId(item)));
+        if (carriesMace && !player.getUniqueId().equals(faction.maceHolder)) {
+            faction.maceHolder = player.getUniqueId();
+            save();
+        }
+    }
+
+    void returnMaceToOwner(Faction faction, ItemStack item) {
+        if (faction == null || item == null || item.getType().isAir()) return;
+        faction.maceHolder = null;
+        Player owner = Bukkit.getPlayer(faction.owner);
+        if (owner == null) {
+            pendingMaceReturns.put(faction.owner, item.clone());
+            save();
+            return;
+        }
+        Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(item.clone());
+        leftovers.values().forEach(left -> owner.getWorld().dropItemNaturally(owner.getLocation(), left));
+        owner.sendMessage(Component.text("Your faction mace has been returned to you.", NamedTextColor.GOLD));
+    }
+
+    void deliverPendingMace(Player player) {
+        ItemStack pending = pendingMaceReturns.remove(player.getUniqueId());
+        if (pending == null) return;
+        Map<Integer, ItemStack> leftovers = player.getInventory().addItem(pending);
+        leftovers.values().forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        player.sendMessage(Component.text("Your faction mace was returned while you were offline.", NamedTextColor.GOLD));
+        save();
+    }
+
+    String switchMace(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null || !faction.official) return "You must belong to an official faction to switch its mace.";
+        if (!isLeader(player, faction)) return "Only the faction leader can switch the faction mace.";
+        faction.breachMace = !faction.breachMace;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!faction.members.contains(online.getUniqueId())) continue;
+            for (int slot = 0; slot < online.getInventory().getSize(); slot++) {
+                ItemStack item = online.getInventory().getItem(slot);
+                if (faction.id.equals(maceFactionId(item))) online.getInventory().setItem(slot, createFactionMace(faction));
+            }
+        }
+        save();
+        return "Faction mace switched to " + (faction.breachMace ? "Breach II" : "Density III") + ".";
+    }
+
+    void syncTopMaces() {
+        List<Faction> top = leaderboard().stream().filter(f -> f.points >= 5).limit(3).toList();
+        Set<UUID> winners = top.stream().map(f -> f.id).collect(Collectors.toSet());
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+                ItemStack item = player.getInventory().getItem(slot);
+                UUID factionId = maceFactionId(item);
+                if (factionId == null) continue;
+                Faction ownerFaction = factions.get(factionId);
+                if (ownerFaction == null || !winners.contains(factionId) || !ownerFaction.members.contains(player.getUniqueId())) {
+                    player.getInventory().setItem(slot, null);
+                    if (ownerFaction != null && winners.contains(factionId)) returnMaceToOwner(ownerFaction, item);
+                }
+            }
+        }
+        for (Faction faction : top) {
+            // A recorded holder owns the one existing mace even while offline.
+            // Never mint a replacement just because that teammate is disconnected.
+            if (faction.maceHolder != null) continue;
+            Player owner = Bukkit.getPlayer(faction.owner);
+            if (owner == null) continue;
+            boolean alreadyHas = false;
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (!faction.members.contains(online.getUniqueId())) continue;
+                for (ItemStack item : online.getInventory().getContents()) {
+                    if (faction.id.equals(maceFactionId(item))) { alreadyHas = true; break; }
+                }
+                if (alreadyHas) break;
+            }
+            if (!alreadyHas) {
+                Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(createFactionMace(faction));
+                leftovers.values().forEach(left -> owner.getWorld().dropItemNaturally(owner.getLocation(), left));
+                owner.sendMessage(Component.text("Your faction is in the top three! You have received the " + faction.name + " mace.", NamedTextColor.GOLD));
+            }
+        }
+    }
+
+    boolean isTopThreeFaction(UUID factionId) {
+        return leaderboard().stream().filter(f -> f.points >= 5).limit(3).anyMatch(f -> f.id.equals(factionId));
+    }
+
+    void handleUnauthorizedMace(Player player, ItemStack item) {
+        UUID factionId = maceFactionId(item);
+        if (factionId == null) return;
+        Faction faction = factions.get(factionId);
+        if (faction != null && !faction.members.contains(player.getUniqueId())) returnMaceToOwner(faction, item);
+    }
 
     List<Faction> leaderboard() {
         return factions.values().stream().filter(f -> f.official)
@@ -534,6 +672,17 @@ final class FactionManager {
     private void load() {
         if (!file.exists()) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection pending = yaml.getConfigurationSection("pendingMaceReturns");
+        if (pending != null) {
+            for (String ownerId : pending.getKeys(false)) {
+                try {
+                    ItemStack item = pending.getItemStack(ownerId);
+                    if (item != null) pendingMaceReturns.put(UUID.fromString(ownerId), item);
+                } catch (Exception ex) {
+                    plugin.getLogger().warning("Could not load pending faction mace for " + ownerId);
+                }
+            }
+        }
         ConfigurationSection root = yaml.getConfigurationSection("factions");
         if (root == null) return;
         for (String idText : root.getKeys(false)) {
@@ -551,6 +700,9 @@ final class FactionManager {
                 f.expansionChunks = s.getInt("expansionChunks");
                 f.official = s.getBoolean("official");
                 f.color = s.getString("color", "white");
+                f.breachMace = s.getBoolean("breachMace", false);
+                String maceHolder = s.getString("maceHolder");
+                if (maceHolder != null && !maceHolder.isBlank()) f.maceHolder = UUID.fromString(maceHolder);
                 String warpWorld = s.getString("warp.world");
                 if (warpWorld != null && !warpWorld.isBlank()) {
                     f.warpWorldId = UUID.fromString(warpWorld);
@@ -585,6 +737,8 @@ final class FactionManager {
             yaml.set(path + ".expansionChunks", f.expansionChunks);
             yaml.set(path + ".official", f.official);
             yaml.set(path + ".color", f.color);
+            yaml.set(path + ".breachMace", f.breachMace);
+            if (f.maceHolder != null) yaml.set(path + ".maceHolder", f.maceHolder.toString());
             yaml.set(path + ".warp.world", f.warpWorldId == null ? null : f.warpWorldId.toString());
             yaml.set(path + ".warp.x", f.warpX); yaml.set(path + ".warp.y", f.warpY); yaml.set(path + ".warp.z", f.warpZ);
             yaml.set(path + ".warp.yaw", f.warpYaw); yaml.set(path + ".warp.pitch", f.warpPitch);
@@ -595,6 +749,8 @@ final class FactionManager {
             for (Map.Entry<UUID, UUID> entry : f.lastVictims.entrySet())
                 yaml.set(path + ".lastVictims." + entry.getKey(), entry.getValue().toString());
         }
+        for (Map.Entry<UUID, ItemStack> entry : pendingMaceReturns.entrySet())
+            yaml.set("pendingMaceReturns." + entry.getKey(), entry.getValue());
         try { yaml.save(file); }
         catch (IOException ex) { plugin.getLogger().severe("Could not save factions.yml: " + ex.getMessage()); }
     }
