@@ -404,13 +404,14 @@ final class FactionManager {
             save();
             return;
         }
-        // Award points when the defeated player was wearing netherite armour.
-        boolean victimWearingNetherite = Arrays.stream(victim.getInventory().getArmorContents())
+        // Killer must wear at least one diamond-tier armour piece; netherite qualifies too.
+        boolean killerHasDiamondTierArmor = Arrays.stream(killer.getInventory().getArmorContents())
             .filter(Objects::nonNull).anyMatch(item -> switch (item.getType()) {
-                case NETHERITE_HELMET, NETHERITE_CHESTPLATE, NETHERITE_LEGGINGS, NETHERITE_BOOTS -> true;
+                case DIAMOND_HELMET, DIAMOND_CHESTPLATE, DIAMOND_LEGGINGS, DIAMOND_BOOTS,
+                     NETHERITE_HELMET, NETHERITE_CHESTPLATE, NETHERITE_LEGGINGS, NETHERITE_BOOTS -> true;
                 default -> false;
             });
-        if (!victimWearingNetherite) {
+        if (!killerHasDiamondTierArmor) {
             save();
             return;
         }
