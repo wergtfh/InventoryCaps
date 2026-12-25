@@ -37,6 +37,12 @@ final class FactionManager {
     }
 
     Collection<Faction> all() { return Collections.unmodifiableCollection(factions.values()); }
+    int adjustPoints(Faction faction, int delta) {
+        faction.points = Math.max(0, faction.points + delta);
+        save();
+        return faction.points;
+    }
+
     Faction byPlayer(UUID player) {
         for (Faction faction : factions.values()) if (faction.members.contains(player)) return faction;
         return null;
