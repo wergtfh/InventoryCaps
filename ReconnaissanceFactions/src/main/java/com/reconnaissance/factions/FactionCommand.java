@@ -21,6 +21,33 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String root = command.getName().toLowerCase(Locale.ROOT);
+        if (root.equals("point")) {
+            if (sender instanceof Player player && !player.isOp()) {
+                sender.sendMessage(ChatColor.RED + "Only operators and console can use this command.");
+                return true;
+            }
+            if (args.length != 3 || !(args[0].equalsIgnoreCase("add") || args[0].equalsIgnoreCase("remove"))) {
+                sender.sendMessage(ChatColor.YELLOW + "Usage: /point <add|remove> <faction> <number>");
+                return true;
+            }
+            Faction target = manager.byName(args[1]);
+            if (target == null || !target.official) {
+                sender.sendMessage(ChatColor.RED + "Faction not found.");
+                return true;
+            }
+            int amount;
+            try {
+                amount = Integer.parseInt(args[2]);
+                if (amount <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException ex) {
+                sender.sendMessage(ChatColor.RED + "The number must be a positive whole number.");
+                return true;
+            }
+            int delta = args[0].equalsIgnoreCase("add") ? amount : -amount;
+            int changed = manager.adjustPoints(target, delta);
+            sender.sendMessage(ChatColor.GREEN + target.name + " now has " + changed + " faction points.");
+            return true;
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage("These commands can only be used in-game.");
             return true;
