@@ -17,6 +17,9 @@ commands:
   warp:
     description: Teleport to a faction warp.
     usage: /warp <faction>
+  point:
+    description: Add or remove faction points (operators and console only).
+    usage: /point <add|remove> <faction> <number>
   mace:
     description: Switch your faction mace enchantment mode.
     usage: /mace switch
