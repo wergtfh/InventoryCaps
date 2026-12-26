@@ -1,7 +1,7 @@
 name: ReconnaissanceFactions
 version: 1.2.0
 main: com.reconnaissance.factions.ReconnaissanceFactionsPlugin
-api-version: '26.2'
+api-version: '1.21.11'
 author: Reconnaissance SMP
 description: Teams, faction claims, scoring, expansion and territory protection.
 commands:
