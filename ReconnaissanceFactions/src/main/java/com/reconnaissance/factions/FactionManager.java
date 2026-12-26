@@ -549,21 +549,35 @@ final class FactionManager {
             // A recorded holder owns the one existing mace even while offline.
             // Never mint a replacement just because that teammate is disconnected.
             if (faction.maceHolder != null) continue;
-            Player owner = Bukkit.getPlayer(faction.owner);
-            if (owner == null) continue;
-            boolean alreadyHas = false;
+
+            // The mace belongs to the faction, not specifically to its leader.
+            // Check every online teammate before issuing the faction's single mace.
+            Player currentHolder = null;
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (!faction.members.contains(online.getUniqueId())) continue;
                 for (ItemStack item : online.getInventory().getContents()) {
-                    if (faction.id.equals(maceFactionId(item))) { alreadyHas = true; break; }
+                    if (faction.id.equals(maceFactionId(item))) {
+                        currentHolder = online;
+                        break;
+                    }
                 }
-                if (alreadyHas) break;
+                if (currentHolder != null) break;
             }
-            if (!alreadyHas) {
-                Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(createFactionMace(faction));
-                leftovers.values().forEach(left -> owner.getWorld().dropItemNaturally(owner.getLocation(), left));
-                owner.sendMessage(Component.text("Your faction is in the top three! You have received the " + faction.name + " mace.", NamedTextColor.GOLD));
+            if (currentHolder != null) {
+                faction.maceHolder = currentHolder.getUniqueId();
+                continue;
             }
+
+            // If nobody currently has it, give it to any online faction member.
+            Player recipient = Bukkit.getOnlinePlayers().stream()
+                .filter(online -> faction.members.contains(online.getUniqueId()))
+                .findFirst().orElse(null);
+            if (recipient == null) continue;
+
+            Map<Integer, ItemStack> leftovers = recipient.getInventory().addItem(createFactionMace(faction));
+            leftovers.values().forEach(left -> recipient.getWorld().dropItemNaturally(recipient.getLocation(), left));
+            faction.maceHolder = recipient.getUniqueId();
+            recipient.sendMessage(Component.text("Your faction is in the top three! You have received the " + faction.name + " mace.", NamedTextColor.GOLD));
         }
     }
 
