@@ -52,6 +52,14 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("These commands can only be used in-game.");
             return true;
         }
+        if (root.equals("cobweb")) {
+            if (args.length != 1 || !args[0].equalsIgnoreCase("clear")) {
+                player.sendMessage(ChatColor.YELLOW + "Usage: /cobweb clear");
+                return true;
+            }
+            player.sendMessage(ChatColor.GOLD + manager.clearFactionCobwebs(player));
+            return true;
+        }
         if (root.equals("team")) return team(player, args);
         if (root.equals("ally") || root.equals("allay")) {
             if (args.length == 1 && args[0].equalsIgnoreCase("accept")) {
