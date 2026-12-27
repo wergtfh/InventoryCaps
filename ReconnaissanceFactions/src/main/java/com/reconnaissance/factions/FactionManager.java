@@ -403,6 +403,35 @@ final class FactionManager {
         return null;
     }
 
+    String clearFactionCobwebs(Player player) {
+        Faction faction = byPlayer(player.getUniqueId());
+        if (faction == null || !faction.official) return "You need an official faction claim to use this command.";
+        if (!isLeader(player, faction)) return "Only your faction leader can clear faction cobwebs.";
+        World world = Bukkit.getWorld(faction.worldId);
+        if (world == null) return "Your faction claim's world is unavailable.";
+
+        int removed = 0;
+        for (ChunkKey key : faction.chunks) {
+            Chunk chunk = world.getChunkAt(key.x(), key.z());
+            int minY = world.getMinHeight();
+            int maxY = world.getMaxHeight();
+            int startX = key.x() << 4;
+            int startZ = key.z() << 4;
+            for (int x = startX; x < startX + 16; x++) {
+                for (int z = startZ; z < startZ + 16; z++) {
+                    for (int y = minY; y < maxY; y++) {
+                        Block block = chunk.getBlock(x & 15, y, z & 15);
+                        if (block.getType() == Material.COBWEB) {
+                            block.setType(Material.AIR, false);
+                            removed++;
+                        }
+                    }
+                }
+            }
+        }
+        return "Cleared " + removed + " cobweb" + (removed == 1 ? "" : "s") + " from your faction territory.";
+    }
+
     boolean isBorderBlock(Location location) {
         if (location == null || location.getWorld() == null) return false;
         Faction faction = claimAt(location);
