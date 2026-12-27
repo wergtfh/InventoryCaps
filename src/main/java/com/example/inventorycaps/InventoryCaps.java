@@ -33,9 +33,8 @@ public final class InventoryCaps extends JavaPlugin implements Listener {
             getConfig().set("limits.TOTEM_OF_UNDYING", 2);
         }
         // Add the XP bottle cap to existing installations without overwriting custom values.
-        if (!getConfig().contains("limits.EXPERIENCE_BOTTLE")) {
-            getConfig().set("limits.EXPERIENCE_BOTTLE", 128);
-        }
+        // Enforce the XP bottle limit even when an older server config exists.
+        getConfig().set("limits.EXPERIENCE_BOTTLE", 128);
         saveConfig();
         if (getConfig().getConfigurationSection("limits") != null) {
             for (String key : getConfig().getConfigurationSection("limits").getKeys(false)) {
@@ -44,6 +43,9 @@ public final class InventoryCaps extends JavaPlugin implements Listener {
                 if (m != null && m.isItem() && n >= 0) limits.put(m,n);
             }
         }
+        // Force the canonical Bukkit material cap into the runtime limits map.
+        limits.put(Material.EXPERIENCE_BOTTLE, 128);
+        getLogger().info("Loaded item limits: " + limits);
         notifyPlayer = getConfig().getBoolean("notify-player",true);
         intervalTicks = Math.max(1,getConfig().getInt("enforcement-interval-ticks",2));
         Bukkit.getPluginManager().registerEvents(this,this);
