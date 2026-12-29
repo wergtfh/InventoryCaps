@@ -26,6 +26,9 @@ commands:
   sponge:
     description: Clear all sponges from your faction territory (leader only).
     usage: /sponge clear
+  leave:
+    description: Broadcast a fake vanilla leave message (operators only).
+    usage: /leave <player>
   mace:
     description: Switch your faction mace enchantment mode.
     usage: /mace switch
