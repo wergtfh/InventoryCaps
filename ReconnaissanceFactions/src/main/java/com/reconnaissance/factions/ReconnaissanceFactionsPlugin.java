@@ -80,7 +80,8 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         Faction faction = factions.byPlayer(player.getUniqueId());
         if (faction == null || !faction.official) return;
         Team team = board.registerNewTeam(teamName);
-        team.prefix(Component.text(faction.name + " ", factions.color(faction)));
+        boolean invisible = player.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+        team.prefix(invisible ? Component.empty() : Component.text(faction.name + " ", factions.color(faction)));
         team.setOption(Option.NAME_TAG_VISIBILITY, OptionStatus.ALWAYS);
         team.addEntry(player.getName());
     }
@@ -94,7 +95,9 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         player.setPlayerListFooter("");
         Faction faction = factions.byPlayer(player.getUniqueId());
         if (faction != null && faction.official) {
-            Component listName = Component.text("[" + faction.name + "] ", factions.color(faction))
+            Component listName = (player.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY)
+                    ? Component.empty()
+                    : Component.text("[" + faction.name + "] ", factions.color(faction)))
                 .append(Component.text(player.getName(), NamedTextColor.WHITE));
             player.playerListName(listName);
         } else {
