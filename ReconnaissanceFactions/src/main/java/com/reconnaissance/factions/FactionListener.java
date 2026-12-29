@@ -54,7 +54,6 @@ final class FactionListener implements Listener {
                 .append(Component.text(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(message), NamedTextColor.WHITE)));
     }
     @EventHandler
-    @EventHandler
     public void onPotionEffectChange(org.bukkit.event.entity.EntityPotionEffectEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (event.getModifiedType() != org.bukkit.potion.PotionEffectType.INVISIBILITY) return;
@@ -64,6 +63,7 @@ final class FactionListener implements Listener {
         });
     }
 
+    @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         plugin.updatePlayerList(event.getPlayer());
         plugin.updateFactionNameTag(event.getPlayer());
