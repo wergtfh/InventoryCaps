@@ -43,7 +43,7 @@ final class FactionListener implements Listener {
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
         Faction faction = manager.byPlayer(player.getUniqueId());
-        Component prefix = faction != null && faction.official
+        Component prefix = faction != null && faction.official && !isInvisible(player)
             ? Component.text("[" + faction.name + "] ", manager.color(faction))
             : Component.empty();
         String displayName = isInvisible(player) ? scrambledName(player) : player.getName();
@@ -53,6 +53,14 @@ final class FactionListener implements Listener {
                 .append(Component.text(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(message), NamedTextColor.WHITE)));
     }
     @EventHandler
+    @EventHandler
+    public void onPotionEffectChange(org.bukkit.event.entity.EntityPotionEffectEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (event.getModifiedType() != org.bukkit.potion.PotionEffectType.INVISIBILITY) return;
+        plugin.updateFactionNameTag(player);
+        plugin.updatePlayerList(player);
+    }
+
     public void onJoin(PlayerJoinEvent event) {
         plugin.updatePlayerList(event.getPlayer());
         plugin.updateFactionNameTag(event.getPlayer());
