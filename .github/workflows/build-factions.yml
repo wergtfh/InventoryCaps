@@ -5,6 +5,7 @@ on:
     branches: [reconnaissance-factions]
     paths:
       - 'ReconnaissanceFactions/**'
+      - 'ReconnaissanceFactions/src/main/java/com/reconnaissance/factions/FactionListener.java'
       - '.github/workflows/build-factions.yml'
   workflow_dispatch:
 
