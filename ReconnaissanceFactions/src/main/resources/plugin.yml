@@ -23,6 +23,9 @@ commands:
   cobweb:
     description: Clear all cobwebs from your faction territory (leader only).
     usage: /cobweb clear
+  sponge:
+    description: Clear all sponges from your faction territory (leader only).
+    usage: /sponge clear
   mace:
     description: Switch your faction mace enchantment mode.
     usage: /mace switch
