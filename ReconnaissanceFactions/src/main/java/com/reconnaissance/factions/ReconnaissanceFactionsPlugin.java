@@ -51,8 +51,10 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         for (Player player : Bukkit.getOnlinePlayers()) {
             AttributeInstance transmitRange = player.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE);
             if (transmitRange == null) continue;
+            boolean allowedDimension = player.getWorld().getEnvironment() == org.bukkit.World.Environment.NETHER
+                || player.getWorld().getEnvironment() == org.bukkit.World.Environment.THE_END;
             boolean isTopFactionMember = topFaction != null && topFaction.members.contains(player.getUniqueId());
-            double desiredRange = isTopFactionMember ? transmitRange.getDefaultValue() : 0.0;
+            double desiredRange = allowedDimension && isTopFactionMember ? transmitRange.getDefaultValue() : 0.0;
             if (Double.compare(transmitRange.getBaseValue(), desiredRange) != 0) {
                 transmitRange.setBaseValue(desiredRange);
             }
