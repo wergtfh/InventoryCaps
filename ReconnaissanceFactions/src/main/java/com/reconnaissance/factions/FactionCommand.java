@@ -60,6 +60,14 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(ChatColor.GOLD + manager.clearFactionCobwebs(player));
             return true;
         }
+        if (root.equals("sponge")) {
+            if (args.length != 1 || !args[0].equalsIgnoreCase("clear")) {
+                player.sendMessage(ChatColor.YELLOW + "Usage: /sponge clear");
+                return true;
+            }
+            player.sendMessage(ChatColor.GOLD + manager.clearFactionSponges(player));
+            return true;
+        }
         if (root.equals("team")) return team(player, args);
         if (root.equals("ally") || root.equals("allay")) {
             if (args.length == 1 && args[0].equalsIgnoreCase("accept")) {
