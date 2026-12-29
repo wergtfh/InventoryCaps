@@ -170,6 +170,32 @@ final class FactionManager {
     }
 
 
+    String kickTeamMember(Player leader, String targetName) {
+        Faction faction = byPlayer(leader.getUniqueId());
+        if (faction == null) return "You are not in a team.";
+        if (!isLeader(leader, faction)) return "Only the faction leader can kick teammates.";
+        if (targetName == null || targetName.isBlank()) return "Usage: /team kick <player>";
+        UUID targetId = null;
+        String actualName = null;
+        for (UUID memberId : faction.members) {
+            String memberName = Bukkit.getOfflinePlayer(memberId).getName();
+            if (memberName != null && memberName.equalsIgnoreCase(targetName)) {
+                targetId = memberId;
+                actualName = memberName;
+                break;
+            }
+        }
+        if (targetId == null) return "That player is not in your team.";
+        if (targetId.equals(faction.owner)) return "You cannot kick the faction leader.";
+        faction.members.remove(targetId);
+        faction.lastVictims.remove(targetId);
+        save();
+        Player target = Bukkit.getPlayer(targetId);
+        if (target != null) target.sendMessage(ChatColor.RED + "You have been kicked from " + faction.name + ".");
+        syncTopMaces();
+        return "Kicked " + actualName + " from " + faction.name + ".";
+    }
+
     String leaveTeam(Player player) {
         Faction faction = byPlayer(player.getUniqueId());
         if (faction == null) return "You are not in a team.";
