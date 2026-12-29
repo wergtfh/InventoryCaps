@@ -3,6 +3,7 @@ package com.reconnaissance.factions;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -57,8 +58,10 @@ final class FactionListener implements Listener {
     public void onPotionEffectChange(org.bukkit.event.entity.EntityPotionEffectEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (event.getModifiedType() != org.bukkit.potion.PotionEffectType.INVISIBILITY) return;
-        plugin.updateFactionNameTag(player);
-        plugin.updatePlayerList(player);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.updateFactionNameTag(player);
+            plugin.updatePlayerList(player);
+        });
     }
 
     public void onJoin(PlayerJoinEvent event) {
