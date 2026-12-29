@@ -94,7 +94,8 @@ final class FactionListener implements Listener {
         Component deathMessage = event.deathMessage();
         if (deathMessage != null) {
             String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(deathMessage);
-            if (isInvisible(victim)) text = text.replace(victim.getName(), scrambledName(victim));
+            // The player who dies is always identified by their real username.
+            // Only disguise an invisible killer in the death message.
             if (killer != null && isInvisible(killer)) text = text.replace(killer.getName(), scrambledName(killer));
             event.deathMessage(Component.text(text));
         }
