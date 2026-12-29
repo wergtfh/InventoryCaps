@@ -139,6 +139,14 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(ChatColor.GOLD + manager.createTeam(player, args[1]));
                 plugin.refreshAllPlayerLists();
             }
+            case "kick" -> {
+                if (args.length != 2) {
+                    player.sendMessage(ChatColor.YELLOW + "Usage: /team kick <player>");
+                    return true;
+                }
+                player.sendMessage(ChatColor.GOLD + manager.kickTeamMember(player, args[1]));
+                plugin.refreshAllPlayerLists();
+            }
             case "invite" -> {
                 if (args.length != 2) {
                     player.sendMessage(ChatColor.YELLOW + "Usage: /team invite <player>");
@@ -170,7 +178,7 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(ChatColor.GOLD + manager.leaveTeam(player));
                 plugin.refreshAllPlayerLists();
             }
-            default -> player.sendMessage(ChatColor.YELLOW + "Commands: /team, /team create <name>, /team invite <player>, /team accept, /team leave, /team delete [confirm]");
+            default -> player.sendMessage(ChatColor.YELLOW + "Commands: /team, /team create <name>, /team invite <player>, /team kick <player>, /team accept, /team leave, /team delete [confirm]");
         }
         return true;
     }
@@ -244,7 +252,7 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (command.getName().equalsIgnoreCase("team") && args.length == 1) {
-            options.addAll(List.of("create", "invite", "accept", "leave", "delete"));
+            options.addAll(List.of("create", "invite", "kick", "accept", "leave", "delete"));
         } else if ((command.getName().equalsIgnoreCase("warp") || command.getName().equalsIgnoreCase("ally")) && args.length == 1) {
             for (Faction faction : manager.all()) {
                 if (faction.official && (!command.getName().equalsIgnoreCase("warp") || faction.hasWarp)) options.add(faction.name);
