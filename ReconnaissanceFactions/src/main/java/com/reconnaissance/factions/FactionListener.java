@@ -127,14 +127,12 @@ final class FactionListener implements Listener {
     }
 
     private String scrambledName(Player player) {
-        // A stable alias derived from the player's UUID, not their real username.
+        // Generate a fresh random alias every time the disguised name is rendered.
         String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        long seed = player.getUniqueId().getMostSignificantBits() ^ player.getUniqueId().getLeastSignificantBits();
+        java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
         StringBuilder alias = new StringBuilder("???");
         for (int i = 0; i < 5; i++) {
-            seed = seed * 6364136223846793005L + 1442695040888963407L;
-            int index = (int) Math.floorMod(seed >>> 16, alphabet.length());
-            alias.append(alphabet.charAt(index));
+            alias.append(alphabet.charAt(random.nextInt(alphabet.length())));
         }
         return alias.toString();
     }
