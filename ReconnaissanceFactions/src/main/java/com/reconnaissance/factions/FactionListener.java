@@ -43,8 +43,9 @@ final class FactionListener implements Listener {
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
         Faction faction = manager.byPlayer(player.getUniqueId());
-        if (faction == null || !faction.official) return;
-        Component prefix = Component.text("[" + faction.name + "] ", manager.color(faction));
+        Component prefix = faction != null && faction.official
+            ? Component.text("[" + faction.name + "] ", manager.color(faction))
+            : Component.empty();
         String displayName = isInvisible(player) ? scrambledName(player) : player.getName();
         event.renderer((source, sourceDisplayName, message, viewer) ->
             prefix.append(Component.text(displayName, NamedTextColor.WHITE))
