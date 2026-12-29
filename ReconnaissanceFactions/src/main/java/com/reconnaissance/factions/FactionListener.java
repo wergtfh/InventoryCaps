@@ -45,8 +45,9 @@ final class FactionListener implements Listener {
         Faction faction = manager.byPlayer(player.getUniqueId());
         if (faction == null || !faction.official) return;
         Component prefix = Component.text("[" + faction.name + "] ", manager.color(faction));
+        String displayName = isInvisible(player) ? scrambledName(player) : player.getName();
         event.renderer((source, sourceDisplayName, message, viewer) ->
-            prefix.append(Component.text(source.getName(), NamedTextColor.WHITE))
+            prefix.append(Component.text(displayName, NamedTextColor.WHITE))
                 .append(Component.text(": ", NamedTextColor.WHITE))
                 .append(Component.text(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(message), NamedTextColor.WHITE)));
     }
@@ -85,16 +86,44 @@ final class FactionListener implements Listener {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
+        Player victim = event.getEntity();
+        Player killer = victim.getKiller();
+
+        // Hide real names in the public death message whenever either player is invisible.
+        Component deathMessage = event.deathMessage();
+        if (deathMessage != null) {
+            String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(deathMessage);
+            if (isInvisible(victim)) text = text.replace(victim.getName(), scrambledName(victim));
+            if (killer != null && isInvisible(killer)) text = text.replace(killer.getName(), scrambledName(killer));
+            event.deathMessage(Component.text(text));
+        }
+
         if (killer == null) return;
         int before = manager.byPlayer(killer.getUniqueId()) == null ? -1 : manager.byPlayer(killer.getUniqueId()).points;
-        manager.awardKill(killer, event.getEntity());
+        manager.awardKill(killer, victim);
         plugin.refreshAllPlayerLists();
         Faction faction = manager.byPlayer(killer.getUniqueId());
         if (faction != null && faction.official && faction.points > before) {
             killer.sendMessage(ChatColor.GREEN + "+" + (faction.points - before)
                 + " faction points. Your faction now has " + faction.points + " points.");
         }
+    }
+
+    private boolean isInvisible(Player player) {
+        return player.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+    }
+
+    private String scrambledName(Player player) {
+        // A stable alias derived from the player's UUID, not their real username.
+        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        long seed = player.getUniqueId().getMostSignificantBits() ^ player.getUniqueId().getLeastSignificantBits();
+        StringBuilder alias = new StringBuilder("???");
+        for (int i = 0; i < 5; i++) {
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            int index = (int) Math.floorMod(seed >>> 16, alphabet.length());
+            alias.append(alphabet.charAt(index));
+        }
+        return alias.toString();
     }
 
 
