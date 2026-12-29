@@ -48,6 +48,20 @@ final class FactionCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GREEN + target.name + " now has " + changed + " faction points.");
             return true;
         }
+        if (root.equals("leave")) {
+            if (!(sender instanceof Player player) || !player.isOp()) {
+                sender.sendMessage(ChatColor.RED + "Only operators can use this command.");
+                return true;
+            }
+            if (args.length != 1 || !args[0].matches("[A-Za-z0-9_]{1,16}")) {
+                sender.sendMessage(ChatColor.YELLOW + "Usage: /leave <player>");
+                return true;
+            }
+            Player target = Bukkit.getPlayerExact(args[0]);
+            String targetName = target == null ? args[0] : target.getName();
+            Bukkit.broadcastMessage(ChatColor.YELLOW + targetName + " left the game");
+            return true;
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage("These commands can only be used in-game.");
             return true;
