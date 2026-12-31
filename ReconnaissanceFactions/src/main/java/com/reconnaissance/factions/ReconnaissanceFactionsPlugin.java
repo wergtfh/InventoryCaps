@@ -95,9 +95,7 @@ public final class ReconnaissanceFactionsPlugin extends JavaPlugin {
         player.setPlayerListFooter("");
         Faction faction = factions.byPlayer(player.getUniqueId());
         if (faction != null && faction.official) {
-            Component listName = (player.hasPotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY)
-                    ? Component.empty()
-                    : Component.text("[" + faction.name + "] ", factions.color(faction)))
+            Component listName = Component.text("[" + faction.name + "] ", factions.color(faction))
                 .append(Component.text(player.getName(), NamedTextColor.WHITE));
             player.playerListName(listName);
         } else {
